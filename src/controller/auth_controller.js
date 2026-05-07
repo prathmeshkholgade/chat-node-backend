@@ -22,7 +22,8 @@ const signupUser = async (req, res, next) => {
     });
 
     if (isExistingUser) {
-        return next(new ExpressError("User already exist with this email", 404));
+        req.flash("error", "User already exists with this email");
+        return res.redirect("/auth/signup");
     }
 
     const hashedPassword = await getHashedPassword(password);
@@ -35,17 +36,20 @@ const signupUser = async (req, res, next) => {
 
     const token = generateToken(newUser.id);
 
-    res.json({
-        message: "signup successfully",
-        status: 200,
-        newUser
+    res.cookie("token", token, {
+        httpOnly: true,
+        secure: false,
+        expires: new Date(Date.now() + 90 * 24 * 60 * 60 * 1000), // 90 days
     });
 
+    req.flash("success", "Account created successfully!");
+
+    return res.redirect("/");
 };
 
 const loginUser = async (req, res, next) => {
     const { email, password } = req.body;
-    console.log(email);
+
     const user = await User.findOne({
         where: {
             email: email
@@ -53,26 +57,36 @@ const loginUser = async (req, res, next) => {
     });
 
     if (!user) {
-        return next(new ExpressError("user not found with this email", 404));
+        req.flash("error", "User not found with this email");
+        return res.redirect("/auth/login");
     }
 
     const isMatch = await comparePassword(password, user.password);
-    if (!isMatch) {
-        return next(new ExpressError("invalid credentials", 401));
-    }
-    const token = generateToken(user.id);
 
-    return res.json({
-        message: "login successfully",
-        status: 200,
-        token,
-        user: {
-            email: user.email
-        }
+    if (!isMatch) {
+        req.flash("error", "Invalid credentials");
+        return res.redirect("/auth/login");
+    }
+
+    const token = generateToken(user.id);
+    res.cookie("token", token, {
+        httpOnly: true,
+        secure: false,
+        expires: new Date(Date.now() + 90 * 24 * 60 * 60 * 1000), // 90 days
     });
+    req.flash("success", "Login successful!");
+    return res.redirect("/");
 };
 
 const logoutUser = (req, res) => { };
 
-
 module.exports = { signupUser, loginUser, logoutUser, renderSignUpScreen, renderLoginScreen }
+
+
+
+
+
+
+
+
+

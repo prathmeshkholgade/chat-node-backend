@@ -1,5 +1,38 @@
 <%- layout("./layouts/auth_layout") %>
 
-<div>
-    login 
+<div
+  class="auth-content d-flex align-items-center justify-content-center w-100"
+>
+  <div class="auth-card shadow-sm">
+    <h1 class="mb-3">Welcome Back</h1>
+    <p class="text-muted mb-4">Login to continue to your chat room.</p>
+    <form action="/auth/login" method="POST" class="d-grid gap-3">
+      <div class="form-floating">
+        <input
+          type="email"
+          class="form-control"
+          id="email"
+          name="email"
+          placeholder="Email address"
+          required
+        />
+        <label for="email">Email address</label>
+      </div>
+      <div class="form-floating">
+        <input
+          type="password"
+          class="form-control"
+          id="password"
+          name="password"
+          placeholder="Password"
+          required
+        />
+        <label for="password">Password</label>
+      </div>
+      <button type="submit" class="btn btn-primary btn-lg">Login</button>
+    </form>
+    <p class="mt-3 mb-0">
+      Don't have an account? <a href="/auth/signup">Sign up</a>
+    </p>
+  </div>
 </div>

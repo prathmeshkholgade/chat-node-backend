@@ -7,10 +7,12 @@ module.exports = {
         allowNull: false,
         autoIncrement: true,
         primaryKey: true,
-        type: Sequelize.INTEGER
+        type: Sequelize.BIGINT
       },
-      groupName: {
-        type: Sequelize.STRING
+      type: {
+        type: Sequelize.ENUM("direct", "group"),
+        allowNull: false,
+        defaultValue: "direct"
       },
       createdAt: {
         allowNull: false,

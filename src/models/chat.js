@@ -10,14 +10,18 @@ module.exports = (sequelize, DataTypes) => {
      * The `models/index` file will call this method automatically.
      */
     static associate(models) {
+      Chat.hasOne(models.Group, {
+        foreignKey: "chatId"
+      });
       // define association here
     }
   }
   Chat.init({
-    groupName: {
-      type: DataTypes.STRING,
-      allowNull: false
-    }
+    type: {
+      type: DataTypes.ENUM("direct", "group"),
+      allowNull: false,
+      defaultValue: "direct"
+    },
   }, {
     sequelize,
     modelName: 'Chat',
