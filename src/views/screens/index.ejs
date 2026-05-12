@@ -1,3 +1,69 @@
 <%- layout("./layouts/layout.ejs") %>
 
-<div>home page</div>
+<div class="chat-app">
+  <aside class="chat-sidebar">
+    <div class="sidebar-search">
+      <input type="search" placeholder="Search" />
+    </div>
+    <ul class="chat-list">
+        <% for(user of users) {%>
+       <li class="chat-item" data-user-id="<%= user.id %>" data-user-name="<%= user.fullName %>">
+        <div class="chat-item-icon"><%= user.fullName.charAt(0).toUpperCase() %></div>
+        <div>
+          <p class="chat-item-title"><%= user.fullName %></p>
+          <p class="chat-item-subtitle">Music without borders, no race, no...</p>
+        </div>
+      </li>
+        <% } %>
+    </ul>
+  </aside>
+
+  <section class="chat-panel">
+    <header class="chat-header">
+      <div>
+        <p class="chat-category"><span id="selectedCategory">User or group name</span></p>
+        <h1 id="selectedChatName">description</h1>
+      </div>
+      <div class="chat-members">
+        <img src="https://randomuser.me/api/portraits/women/65.jpg" alt="" />
+        <img src="https://randomuser.me/api/portraits/men/45.jpg" alt="" />
+        <img src="https://randomuser.me/api/portraits/women/12.jpg" alt="" />
+      </div>
+    </header>
+
+    <div class="chat-messages">
+      <div class="message message-left">
+        <div class="message-avatar">
+          <img src="https://randomuser.me/api/portraits/women/65.jpg" alt="Karen" />
+        </div>
+        <div class="message-body">
+          <p class="message-user">Karen</p>
+          <p class="message-text">Hi everyone!</p>
+        </div>
+      </div>
+
+      <div class="message message-right">
+        <div class="message-body message-body-secondary">
+          <p class="message-text">Music without borders, share with you 🎧</p>
+        </div>
+      </div>
+
+
+      <div class="message message-left">
+        <div class="message-avatar">
+          <img src="https://randomuser.me/api/portraits/men/45.jpg" alt="Jason" />
+        </div>
+        <div class="message-body">
+          <p class="message-user">Jason Perry</p>
+          <p class="message-text">Share a song for you!</p>
+        </div>
+      </div>
+    </div>
+
+    <form class="chat-input-form" action="#" method="POST">
+      <button type="button" class="chat-action">➕</button>
+      <input type="text" placeholder="Type a message" />
+      <button type="submit" class="chat-submit">Send</button>
+    </form>
+  </section>
+</div>

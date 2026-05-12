@@ -12,13 +12,20 @@ const getHashedPassword = async (password) => {
 }
 
 
-const verifyToken = (token) => jwt.verify(token, process.env.JWT_SECRET)
+const verifyToken = (token) => jwt.verify(token, process.env.JWT_SECRET);
 
-const comparePassword = async(password, hashedPassword) => {
+const comparePassword = async (password, hashedPassword) => {
     return await bcrypt.compare(password, hashedPassword);
 }
 
-module.exports = { generateToken, getHashedPassword, verifyToken, comparePassword };
+const responseHandler = (res, status, success = true, message = "success", data = null,) => {
+    const response = { status, success, message };
+    if (data) response.data = data;
+    return res.status(status).json(response);
+}
+
+
+module.exports = { generateToken, getHashedPassword, verifyToken, comparePassword, responseHandler };
 
 
 

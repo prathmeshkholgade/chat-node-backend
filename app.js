@@ -21,6 +21,7 @@ app.use(expressSession({
     resave: false,
     saveUninitialized: true,
 }));
+
 app.use(flash());
 app.use(express.urlencoded({ extended: true }))
 app.use(express.json());
@@ -37,12 +38,6 @@ app.use((req, res, next) => {
 });
 
 app.use(routes);
-
-
-app.get("/", (req, res) => {
-    res.render("screens/index.ejs");
-});
-
 
 app.use(globalErrorHandler);
 
