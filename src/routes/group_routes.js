@@ -1,7 +1,7 @@
 const express = require("express");
 const { verifyUser, validateRequest } = require("../middleware/middleware");
 const { wrapAsync } = require("../utils/wrap_async");
-const { createGroup, createGroupAndChatChannel } = require("../controller/group_controller");
+const { createGroup, createGroupAndChatChannel, getGroupMembers } = require("../controller/group_controller");
 const { groupSchema } = require("../validations/validations");
 const router = express.Router();
 
@@ -9,8 +9,7 @@ const router = express.Router();
 
 router.use(verifyUser);
 router.post("/", validateRequest(groupSchema), wrapAsync(createGroupAndChatChannel));
-
-
+router.get("/:chatId", wrapAsync(getGroupMembers));
 
 module.exports = router;
 

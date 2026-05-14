@@ -14,7 +14,8 @@ module.exports = (sequelize, DataTypes) => {
         foreignKey: "chatId"
       });
       Group.belongsTo(models.User, {
-        foreignKey: "createdBy"
+        foreignKey: "createdBy",
+        as: "groupCreatedBy"
       });
       // define association here
     }

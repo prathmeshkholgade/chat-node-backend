@@ -13,8 +13,15 @@ module.exports = (sequelize, DataTypes) => {
       Chat.hasOne(models.Group, {
         foreignKey: "chatId"
       });
+      // Used for filtering current user
       Chat.hasMany(models.ChatMember, {
-        foreignKey: "chatId"
+        foreignKey: "chatId",
+        as: "myMembership"
+      });
+
+      Chat.hasMany(models.ChatMember, {
+        foreignKey: "chatId",
+        as: "members"
       })
       // define association here
     }

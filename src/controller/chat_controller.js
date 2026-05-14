@@ -1,9 +1,10 @@
 
+const { required } = require("joi");
 const { User, Chat, ChatMember, sequelize, Group } = require("../models");
 const chatmember = require("../models/chatmember");
 const ExpressError = require("../utils/express_error");
 const { responseHandler } = require("../utils/helper");
-const { Op } = require("sequelize");
+const { Op, where } = require("sequelize");
 
 const getUsers = async (req, res) => {
     const { page = 1, limit = 10 } = req.query;
@@ -65,44 +66,120 @@ const createDirectChatChannel = async (req, res, next) => {
     return responseHandler(res, 200, true, "chat created", { chatId: result.chatId, isNew: true });
 }
 
-
-
 const getChatsUser = async (req, res, next) => {
     const { userId: myId } = req.user;
+    const { page = 1, limit = 10 } = req.query;
 
 
-    const chats = await Chat.findAll({
-        attributes: {
-            exclude: ["createdAt", "updatedAt"]
+    const { count, rows: members } = await ChatMember.findAndCountAll({
+        where: {
+            userId: myId,
         },
-        include: [
-            {
-                model: ChatMember,
+        attributes: ["chatId"],
+        limit: limit,
+        offset: (page - 1) * 10,
+    });
+
+    if (!members.length) {
+        return res.json({ total: 0, page, totalPages: 0, chats: [] });
+    }
+
+    const chatIds = members.map((m) => m.chatId);
+
+    const chatTypes = await Chat.findAll({
+        where: {
+            id: chatIds
+        },
+        attributes: ["id", "type"],
+        row: true
+    });
+
+    const directIds = chatTypes.filter((c) => c.type === "direct").map((c) => c.id);
+    const groupIds = chatTypes.filter((c) => c.type === "group").map((c) => c.id);
+
+
+    const [directChats, groupChats] = await Promise.all([
+
+        directIds.length ? Chat.findAll({
+            where: {
+                id: directIds,
+            },
+            attributes: { exclude: ["createdAt", "updatedAt"] },
+            include: [
+                {
+                    model: ChatMember,
+                    as: "members",
+                    where: {
+                        userId: { [Op.ne]: myId }
+                    },
+                    required: true,
+                    attributes: ["id"],
+                    include: {
+                        model: User,
+                        attributes: ["id", "email", "fullName", "image"],
+                    }
+                }
+            ]
+        }) : [],
+
+        groupIds.length ?
+            Chat.findAll({
                 where: {
-                    userId: myId   // find all members of logged in user 
+                    id: groupIds
                 },
                 attributes: {
-                    exclude: ["createdAt", "updatedAt"]
+                    exclude: ["createdAt", "updatedAt"],
+                },
+                include: {
+                    model: Group,
+                    attributes: { exclude: ["createdAt", "updatedAt", "chatId", "createdBy"] },
+                    include: {
+                        model: User,
+                        as: "groupCreatedBy",
+                        attributes: ["id", "fullName", "email"],
+                    }
                 }
-            },
-            {
-                model: ChatMember,
-                include: [{
-                    model: User,
-                    attributes: ["id", "email", "fullName", "image"]
-                }]
-            },
-            {
-                model: Group
-            }
+            })
+            : []
+    ])
 
-        ]
-    }
+    const directMap = new Map(
+        directChats.map((c) => {
+            const plain = c.toJSON();
+            return [plain.id, {
+                chatId: plain.id,
+                type: "direct",
+                user: plain.members?.[0]?.User ?? null,
+            }];
+        })
     );
 
-    return res.json({ chats })
+    const groupMap = new Map(
+        groupChats.map((c) => {
+            const plain = c.toJSON();
+            return [plain.id, {
+                chatId: plain.id,
+                type: "group",
+                memberCount: parseInt(plain.memberCount ?? 0),
+                group: plain.Group ?? null,
+            }];
+        })
+    );
+
+
+    const chats = chatIds
+        .map((id) => directMap.get(id) ?? groupMap.get(id))
+        .filter(Boolean);
+
+    return responseHandler(res, 200, true, "chats user", {
+        total: count,
+        page,
+        totalPages: Math.ceil(count / limit),
+        chats,
+    });
 
 }
+
 
 module.exports = { getUsers, createDirectChatChannel, getChatsUser }
 
@@ -110,64 +187,6 @@ module.exports = { getUsers, createDirectChatChannel, getChatsUser }
 
 
 
-
-// const getChatsUser = async (req, res, next) => {
-//     const myId = req.user.userId;
-
-//     const chats = await Chat.findAll({
-//         include: [
-//             {
-//                 model: ChatMember,
-//                 where: { userId: myId },
-//                 attributes: []
-//             },
-//             {
-//                 model: ChatMember,
-//                 include: [
-//                     {
-//                         model: User,
-//                         attributes: ["id", "fullName", "email", "image"]
-//                     }
-//                 ]
-//             },
-//             {
-//                 model: Group
-//             }
-//         ],
-//         order: [["updatedAt", "DESC"]]
-//     });
-
-//     const formattedChats = chats.map((chat) => {
-//         const plainChat = chat.toJSON();
-
-//         if (plainChat.type === "direct") {
-//             const otherMember = plainChat.ChatMembers.find(
-//                 (member) => member.userId !== myId
-//             );
-
-//             return {
-//                 chatId: plainChat.id,
-//                 type: "direct",
-//                 name: otherMember?.User?.fullName,
-//                 image: otherMember?.User?.image,
-//                 user: otherMember?.User,
-//                 members: plainChat.ChatMembers
-//             };
-//         }
-
-//         return {
-//             chatId: plainChat.id,
-//             type: "group",
-//             name: plainChat.Group?.name,
-//             description: plainChat.Group?.description,
-//             image: plainChat.Group?.image,
-//             group: plainChat.Group,
-//             members: plainChat.ChatMembers
-//         };
-//     });
-
-//     return res.json({ chats: formattedChats });
-// };
 
 
 
