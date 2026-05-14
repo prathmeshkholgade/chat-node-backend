@@ -1,13 +1,14 @@
 const express = require("express");
-const { verifyUser } = require("../middleware/middleware");
+const { verifyUser, validateRequest } = require("../middleware/middleware");
 const { wrapAsync } = require("../utils/wrap_async");
 const { createGroup, createGroupAndChatChannel } = require("../controller/group_controller");
+const { groupSchema } = require("../validations/validations");
 const router = express.Router();
 
 
 
 router.use(verifyUser);
-router.post("/", wrapAsync(createGroupAndChatChannel));
+router.post("/", validateRequest(groupSchema), wrapAsync(createGroupAndChatChannel));
 
 
 

@@ -13,6 +13,9 @@ module.exports = (sequelize, DataTypes) => {
       Chat.hasOne(models.Group, {
         foreignKey: "chatId"
       });
+      Chat.hasMany(models.ChatMember, {
+        foreignKey: "chatId"
+      })
       // define association here
     }
   }
