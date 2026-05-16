@@ -22,7 +22,9 @@ module.exports = (sequelize, DataTypes) => {
   Message.init({
     type: {
       type: DataTypes.ENUM(["text", "file", "image", "video", "system"]),
-      defaultValue: false
+      allowNull: false,
+      defaultValue: "text"
+
     },
     senderId: {
       type: DataTypes.INTEGER,

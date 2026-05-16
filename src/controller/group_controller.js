@@ -81,8 +81,6 @@ const getGroupMembers = async (req, res, next) => {
         totalPages: Math.ceil(count / parseInt(limit)),
         members: rows
     });
-
-
 }
 
 module.exports = { createGroupAndChatChannel, getGroupMembers }

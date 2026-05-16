@@ -181,7 +181,12 @@ const getChatsUser = async (req, res, next) => {
 }
 
 
-module.exports = { getUsers, createDirectChatChannel, getChatsUser }
+const sendFiles = async (req, res, next) => {
+
+}
+
+
+module.exports = { getUsers, createDirectChatChannel, getChatsUser, sendFiles }
 
 
 

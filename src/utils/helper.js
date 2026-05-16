@@ -24,8 +24,17 @@ const responseHandler = (res, status, success = true, message = "success", data 
     return res.status(status).json(response);
 }
 
+function socketResponse(success = true, message, data = null) {
+    const response = {
+        success,
+        message,
+        data,
+    };
+    return response;
+}
 
-module.exports = { generateToken, getHashedPassword, verifyToken, comparePassword, responseHandler };
+
+module.exports = { generateToken, getHashedPassword, verifyToken, comparePassword, responseHandler, socketResponse };
 
 
 
