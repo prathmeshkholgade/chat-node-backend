@@ -46,15 +46,21 @@ function initSocket(server) {
 
         socket.on("send_message", async (data, callback) => {
             try {
+                if (typeof data === "string") {
+                    data = JSON.parse(data);
+                }
+
+                console.log(data);
+                console.log(data.chatId);
                 const room = `chat_${data.chatId}`;
                 if (!socket.rooms.has(room)) {
                     callback(socketResponse(false, "You are not in this chat room"));
                 }
                 const message = await Message.create({
                     chatId: data.chatId,
-                    text: data.text,
+                    text: data.message,
                     type: data.type ?? "text",
-                    senderId: data.type ?? "text"
+                    senderId: data.senderId
                 });
                 io.to(room).emit("new_message", message);
             } catch (e) {

@@ -1,6 +1,6 @@
 
 const { required } = require("joi");
-const { User, Chat, ChatMember, sequelize, Group } = require("../models");
+const { User, Chat, ChatMember, sequelize, Group, Message } = require("../models");
 const chatmember = require("../models/chatmember");
 const ExpressError = require("../utils/express_error");
 const { responseHandler } = require("../utils/helper");
@@ -184,9 +184,31 @@ const getChatsUser = async (req, res, next) => {
 const sendFiles = async (req, res, next) => {
 
 }
+const getChatMessages = async (req, res, next) => {
+    const { chatId } = req.params;
+    const { page = 1, limit = 30 } = req.query;
+
+    if (!chatId) {
+        return next(new ExpressError("chat id is required", 4000))
+    }
+
+    const chats = await Message.findAll({
+        where: {
+            chatId: chatId
+        },
+        order: [
+            ["createdAt", "DESC"]
+        ],
+        limit: limit,
+        offset: (page - 1) * limit,
+    });
+
+    return responseHandler(res, 200, true, "chat messages fetched successfully", { chats: chats.reverse() });
+
+}
 
 
-module.exports = { getUsers, createDirectChatChannel, getChatsUser, sendFiles }
+module.exports = { getUsers, createDirectChatChannel, getChatsUser, sendFiles, getChatMessages }
 
 
 
