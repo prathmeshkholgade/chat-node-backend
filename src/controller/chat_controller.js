@@ -68,7 +68,8 @@ const createDirectChatChannel = async (req, res, next) => {
 
 const getChatsUser = async (req, res, next) => {
     const { userId: myId } = req.user;
-    const { page = 1, limit = 10 } = req.query;
+    const page = Math.max(parseInt(req.query.page, 10) || 1, 1);
+    const limit = Math.max(parseInt(req.query.limit, 10) || 10, 1);
 
 
     const { count, rows: members } = await ChatMember.findAndCountAll({
@@ -76,8 +77,6 @@ const getChatsUser = async (req, res, next) => {
             userId: myId,
         },
         attributes: ["chatId"],
-        limit: limit,
-        offset: (page - 1) * 10,
     });
 
     if (!members.length) {
@@ -85,10 +84,49 @@ const getChatsUser = async (req, res, next) => {
     }
 
     const chatIds = members.map((m) => m.chatId);
+    const latestMessageRows = await Message.findAll({
+        where: {
+            chatId: chatIds
+        },
+        attributes: [
+            "chatId",
+            [sequelize.fn("MAX", sequelize.col("createdAt")), "lastMessageAt"]
+        ],
+        group: ["chatId"],
+        raw: true,
+    });
+
+    const latestMessageAtMap = new Map(
+        latestMessageRows.map((message) => [
+            String(message.chatId),
+            message.lastMessageAt ? new Date(message.lastMessageAt).getTime() : 0
+        ])
+    );
+
+    const sortedChatIds = [...chatIds].sort((a, b) => {
+        const latestMessageDiff = (latestMessageAtMap.get(String(b)) ?? 0) - (latestMessageAtMap.get(String(a)) ?? 0);
+
+        if (latestMessageDiff !== 0) {
+            return latestMessageDiff;
+        }
+
+        return b - a;
+    });
+
+    const paginatedChatIds = sortedChatIds.slice((page - 1) * limit, page * limit);
+
+    if (!paginatedChatIds.length) {
+        return responseHandler(res, 200, true, "chats user", {
+            total: count,
+            page,
+            totalPages: Math.ceil(count / limit),
+            chats: [],
+        });
+    }
 
     const chatTypes = await Chat.findAll({
         where: {
-            id: chatIds
+            id: paginatedChatIds
         },
         attributes: ["id", "type"],
         row: true
@@ -98,7 +136,7 @@ const getChatsUser = async (req, res, next) => {
     const groupIds = chatTypes.filter((c) => c.type === "group").map((c) => c.id);
 
 
-    const [directChats, groupChats] = await Promise.all([
+    const [directChats, groupChats, latestMessages] = await Promise.all([
 
         directIds.length ? Chat.findAll({
             where: {
@@ -141,7 +179,32 @@ const getChatsUser = async (req, res, next) => {
                 }
             })
             : []
+        ,
+
+        Message.findAll({
+            where: {
+                chatId: paginatedChatIds
+            },
+            order: [
+                ["createdAt", "DESC"],
+                ["id", "DESC"],
+            ],
+            include: {
+                model: User,
+                attributes: ["id", "fullName", "email", "image"],
+            }
+        })
     ])
+
+    const latestMessageMap = new Map();
+    latestMessages.forEach((message) => {
+        const plain = message.toJSON();
+        const chatIdKey = String(plain.chatId);
+
+        if (!latestMessageMap.has(chatIdKey)) {
+            latestMessageMap.set(chatIdKey, plain);
+        }
+    });
 
     const directMap = new Map(
         directChats.map((c) => {
@@ -150,6 +213,7 @@ const getChatsUser = async (req, res, next) => {
                 chatId: plain.id,
                 type: "direct",
                 user: plain.members?.[0]?.User ?? null,
+                lastMessage: latestMessageMap.get(String(plain.id)) ?? null,
             }];
         })
     );
@@ -162,12 +226,13 @@ const getChatsUser = async (req, res, next) => {
                 type: "group",
                 memberCount: parseInt(plain.memberCount ?? 0),
                 group: plain.Group ?? null,
+                lastMessage: latestMessageMap.get(String(plain.id)) ?? null,
             }];
         })
     );
 
 
-    const chats = chatIds
+    const chats = paginatedChatIds
         .map((id) => directMap.get(id) ?? groupMap.get(id))
         .filter(Boolean);
 
@@ -181,9 +246,8 @@ const getChatsUser = async (req, res, next) => {
 }
 
 
-const sendFiles = async (req, res, next) => {
+const sendFiles = async (req, res, next) => { }
 
-}
 const getChatMessages = async (req, res, next) => {
     const { chatId } = req.params;
     const { page = 1, limit = 30 } = req.query;

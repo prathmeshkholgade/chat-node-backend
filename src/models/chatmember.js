@@ -41,6 +41,10 @@ module.exports = (sequelize, DataTypes) => {
       type: DataTypes.ENUM("admin", "member"),
       defaultValue: "member"
     },
+    unreadCount: {
+      type: DataTypes.INTEGER,
+      defaultValue: 0
+    },
     joinedAt: {
       type: DataTypes.DATE,
       defaultValue: DataTypes.NOW
