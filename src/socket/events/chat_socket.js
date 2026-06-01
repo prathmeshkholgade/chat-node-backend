@@ -1,6 +1,7 @@
 const { Message, Chat, User, ChatMember } = require("../../models");
 const { socketResponse } = require("../../utils/helper");
 const { onlineUsers } = require("../state/onlineUsers");
+const { Op } = require("sequelize");
 
 const registerEvents = (io, socket) => {
 
@@ -16,17 +17,30 @@ const registerEvents = (io, socket) => {
             }
             const room = `chat_${channelId}`
             socket.join(room);
+
+            await ChatMember.update(
+                { unreadCount: 0 },
+                {
+                    where: {
+                        chatId: channelId,
+                        userId: socket.userId
+                    },
+                }
+            );
+
             console.log(`Joined chat id ${room}`);
 
             if (callback) {
                 callback(socketResponse(true, "joined chat room successfully"));
             }
         } catch (e) {
+
             if (callback) {
                 callback(socketResponse(false, e));
                 console.log(`${e} Dd`);
 
             }
+
             console.log(e);
         }
     });
@@ -62,7 +76,6 @@ const registerEvents = (io, socket) => {
         socket.leave(room);
     });
 
-
     socket.on("send_message", async (data, callback) => {
         try {
             if (typeof data === "string") {
@@ -79,6 +92,20 @@ const registerEvents = (io, socket) => {
                 senderId: data.senderId
             });
 
+            await ChatMember.increment(
+                { unreadCount: 1, },
+                {
+                    where: {
+                        chatId: data.chatId,
+                        userId: {
+                            [Op.ne]: data.senderId
+                        }
+                    }
+                }
+
+
+            )
+
             io.to(room).emit("new_message", message);
 
 
@@ -87,9 +114,11 @@ const registerEvents = (io, socket) => {
                     chatId: data.chatId
                 }
             });
+
             const inboxPayload = {
                 chatId: data.chatId,
-                lastMessage: message
+                lastMessage: message,
+                // unreadCount:
             };
 
 
@@ -101,6 +130,57 @@ const registerEvents = (io, socket) => {
         } catch (e) {
             callback(socketResponse(false, e.message));
         }
+    });
+
+    socket.on("typing_start", (data) => {
+
+        let room = `chat_${data.chatId}`;
+        if (!socket.roooms.has(room)) {
+            return callback(socketResponse(false, "not joined room"));
+        }
+
+        socket.to(room).emit("user_typing", {
+            userId: socket.userId
+        });
+
+    });
+
+    socket.on("typing_stop", (data, callback) => {
+        let room = `chat_${data.chatId}`;
+        if (!socket.roooms.has(room)) {
+            return callback(socketResponse(false, "not joined room"));
+        }
+        socket.to().emit("user_stop_typing", {
+            userId: socket.userId
+        });
+    });
+   
+     // for direct chat
+    socket.on("message_seen", async (data) => {
+
+        await Message.update(
+            {
+                isSeen: true,
+                seenAt: new Date()
+            },
+            {
+                where: {
+                    chatId: data.chatId,
+                    senderId: {
+                        [Op.ne]: socket.userId
+                    },
+                    isSeen: false
+                }
+            }
+        );
+
+        io.to(`chat_${data.chatId}`).emit(
+            "messages_seen",
+            {
+                chatId: data.chatId,
+                seenBy: socket.userId
+            }
+        );
     });
 
 

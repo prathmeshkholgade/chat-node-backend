@@ -76,7 +76,7 @@ const getChatsUser = async (req, res, next) => {
         where: {
             userId: myId,
         },
-        attributes: ["chatId"],
+        attributes: ["chatId", "unreadCount"],
     });
 
     if (!members.length) {
