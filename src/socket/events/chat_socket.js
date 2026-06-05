@@ -7,6 +7,7 @@ const registerEvents = (io, socket) => {
 
     socket.on("join_chat", async (channelId, callback) => {
         try {
+            console.log(`join_chat_id ${channelId}`)
             const channel = await Chat.findOne({
                 where: {
                     id: channelId
@@ -17,6 +18,8 @@ const registerEvents = (io, socket) => {
             }
             const room = `chat_${channelId}`
             socket.join(room);
+
+            console.log(`user id ${socket.userId}`);
 
             await ChatMember.update(
                 { unreadCount: 0 },
@@ -37,7 +40,7 @@ const registerEvents = (io, socket) => {
 
             if (callback) {
                 callback(socketResponse(false, e));
-                console.log(`${e} Dd`);
+                console.log(`${e}`);
 
             }
 
@@ -46,29 +49,40 @@ const registerEvents = (io, socket) => {
     });
 
     socket.on("register_user", async (userId, callback) => {
-        const user = await User.findOne({
-            where: {
-                id: userId
+        try {
+            console.log(userId);
+            const user = await User.findOne({
+                where: {
+                    id: userId
+                }
+            });
+            if (!user) {
+                throw "user not found";
             }
-        });
-        if (!user) {
-            throw "user not found";
-        }
-        socket.join(`user_${userId}`);
-        socket.userId = userId;
-        if (!onlineUsers.has(userId)) {
-            onlineUsers.set(userId, new Set());
-        }
-        // add current socket
-        onlineUsers.get(userId).add(socket.id);
-        console.log("online users", onlineUsers);
+            socket.join(`user_${userId}`);
+            socket.userId = userId;
+            if (!onlineUsers.has(userId)) {
+                onlineUsers.set(userId, new Set());
+            }
+            // add current socket
+            onlineUsers.get(userId).add(socket.id);
+            console.log("online users", onlineUsers);
 
-        io.emit("user_online", {
-            userId,
-            isOnline: true
-        });
+            io.emit("user_online", {
+                userId,
+                isOnline: true
+            });
 
-        callback(socketResponse(true, "user register successfully"));
+            callback(socketResponse(true, "user register successfully"));
+        } catch (e) {
+            if (callback) {
+                callback(socketResponse(false, e));
+                console.log(`${e}`);
+
+            }
+
+            console.log(e);
+        }
     });
 
     socket.on("leave_chat", async (channelId) => {
@@ -115,6 +129,8 @@ const registerEvents = (io, socket) => {
                 }
             });
 
+            console.log(`find member ${chatmembers}`);
+
             const inboxPayload = {
                 chatId: data.chatId,
                 lastMessage: message,
@@ -154,10 +170,9 @@ const registerEvents = (io, socket) => {
             userId: socket.userId
         });
     });
-   
-     // for direct chat
-    socket.on("message_seen", async (data) => {
 
+    // for direct chat
+    socket.on("message_seen", async (data) => {
         await Message.update(
             {
                 isSeen: true,
@@ -181,13 +196,15 @@ const registerEvents = (io, socket) => {
                 seenBy: socket.userId
             }
         );
-    });
 
+    });
 
     socket.on("disconnect", async () => {
         try {
+
             const userId = socket.userId;
             if (!userId) return;
+            console.log(`disconnected user userId ${userId}`);
             const userSockets = onlineUsers.get(userId);
             if (userSockets) {
                 // remove disconnected socket

@@ -44,4 +44,4 @@ app.use(routes);
 
 app.use(globalErrorHandler);
 
-module.exports = app;
+module.exports = app;s

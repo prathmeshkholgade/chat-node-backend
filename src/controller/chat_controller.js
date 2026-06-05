@@ -245,8 +245,7 @@ const getChatsUser = async (req, res, next) => {
 
 }
 
-
-const sendFiles = async (req, res, next) => { }
+const sendFiles = async (req, res, next) => {}
 
 const getChatMessages = async (req, res, next) => {
     const { chatId } = req.params;
@@ -268,6 +267,10 @@ const getChatMessages = async (req, res, next) => {
     });
 
     return responseHandler(res, 200, true, "chat messages fetched successfully", { chats: chats.reverse() });
+
+
+
+
 
 }
 
